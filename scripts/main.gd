@@ -108,7 +108,7 @@ func _open_custom_room() -> void:
 
 
 func _open_craftland() -> void:
-	_show_message("Craftland: local prototype")
+	get_tree().change_scene_to_file("res://scenes/craftland_screen.tscn")
 
 
 func _open_missions() -> void:
