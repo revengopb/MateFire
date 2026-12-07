@@ -1,21 +1,14 @@
-
 extends Control
 
 const BG := Color("#171019")
-const DARK := Color("#211923")
-const PANEL := Color("#30232b")
+const PANEL := Color("#29202a")
 const GOLD := Color("#ffc928")
 const ORANGE := Color("#ff8a18")
 const WHITE := Color("#fff4df")
 const MUTED := Color("#bbaab0")
 
-var current_page := "PROFILE"
-var level := 12
-var xp := 3250
-var xp_needed := 5000
-var nickname := "KIRAN"
-var player_uid := "MF-1000001"
-var selected_badge := "V"
+var current_mode := "BR Ranked"
+var current_ranked := "BR"
 var status_label: Label
 
 
@@ -28,22 +21,23 @@ func _clear_screen() -> void:
 		child.queue_free()
 
 
-func _panel(parent: Control, rect: Rect2, color: Color) -> Panel:
+func _panel(parent: Control, pos: Vector2, size: Vector2,
+	color: Color = PANEL) -> void:
 	var p := Panel.new()
-	p.position = rect.position
-	p.size = rect.size
+	p.position = pos
+	p.size = size
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.border_color = Color("#73502e")
+	style.border_color = Color("#72502e")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
+	style.set_corner_radius_all(6)
 	p.add_theme_stylebox_override("panel", style)
 	parent.add_child(p)
-	return p
 
 
-func _label(parent: Control, value: String, pos: Vector2, size: Vector2,
-	font_size: int = 18, color: Color = WHITE) -> Label:
+func _label(parent: Control, value: String, pos: Vector2,
+	size: Vector2, font_size: int = 18,
+	color: Color = WHITE) -> Label:
 	var l := Label.new()
 	l.text = value
 	l.position = pos
@@ -56,22 +50,23 @@ func _label(parent: Control, value: String, pos: Vector2, size: Vector2,
 	return l
 
 
-func _button(parent: Control, value: String, rect: Rect2,
-	callback: Callable, highlighted: bool = false) -> Button:
+func _button(parent: Control, value: String, pos: Vector2,
+	size: Vector2, callback: Callable,
+	highlighted: bool = false) -> Button:
 	var b := Button.new()
 	b.text = value
-	b.position = rect.position
-	b.size = rect.size
-	b.add_theme_font_size_override("font_size", 17)
-	b.add_theme_color_override("font_color", Color("#24150c") if highlighted else WHITE)
-
+	b.position = pos
+	b.size = size
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_color_override(
+		"font_color", Color("#24150c") if highlighted else WHITE
+	)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = GOLD if highlighted else Color("#382a30")
-	normal.set_corner_radius_all(4)
 	normal.border_color = ORANGE if highlighted else Color("#72505a")
 	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(5)
 	b.add_theme_stylebox_override("normal", normal)
-
 	var hover := normal.duplicate()
 	hover.bg_color = normal.bg_color.lightened(0.15)
 	b.add_theme_stylebox_override("hover", hover)
@@ -89,106 +84,132 @@ func _build_lobby() -> void:
 	add_child(background)
 
 	# Top bar
-	_panel(self, Rect2(0, 0, 1280, 62), Color("#17131d"))
-	_label(self, "MATE FIRE", Vector2(18, 5), Vector2(205, 48), 30, GOLD)
-	_label(self, "GOLD  12,500", Vector2(835, 8), Vector2(135, 42), 17, GOLD)
-	_label(self, "DIAMONDS  500", Vector2(990, 8), Vector2(160, 42), 17, Color("#5adfff"))
-	_button(self, "⚙", Rect2(1190, 9, 65, 42), _open_settings)
+	_panel(self, Vector2(0, 0), Vector2(1280, 62), Color("#17131d"))
+	_label(self, "MATE FIRE", Vector2(18, 5), Vector2(220, 48), 30, GOLD)
+	_label(self, "GOLD  12,500", Vector2(835, 8), Vector2(140, 42), 17, GOLD)
+	_label(self, "DIAMONDS  500", Vector2(985, 8), Vector2(175, 42), 17, Color("#5adfff"))
+	_button(self, "SETTINGS", Vector2(1165, 10), Vector2(100, 40),
+		_open_settings)
 
-	# Left navigation
-	_panel(self, Rect2(0, 70, 205, 590), Color("#211820"))
-	_label(self, "MATE FIRE", Vector2(17, 78), Vector2(175, 42), 24, GOLD)
-	var menu_items := ["PROFILE", "BATTLE STYLE", "COLLECTION", "VAULT",
-		"BOOYAH PASS", "MISSIONS", "EVENTS", "STORE", "LUCK ROYALE"]
-	for i in range(menu_items.size()):
-		var item: String = menu_items[i]
-		_button(self, item, Rect2(12, 132 + i * 54, 180, 45),
-			_open_page.bind(item), item == current_page)
+	# Left menu
+	_panel(self, Vector2(0, 70), Vector2(195, 590))
+	_label(self, "MENU", Vector2(15, 78), Vector2(165, 35), 20, GOLD)
 
-	# Center 3D character stage
-	_panel(self, Rect2(215, 70, 525, 590), Color("#3b2b31"))
-	_label(self, "YOUR CHARACTER", Vector2(235, 78), Vector2(300, 32), 17, GOLD)
+	var menu := ["PROFILE", "COLLECTION", "VAULT", "BOOYAH PASS",
+		"MISSIONS", "EVENTS", "STORE", "LUCK ROYALE", "RANK"]
+	for i in range(menu.size()):
+		_button(self, menu[i], Vector2(10, 120 + i * 55),
+			Vector2(175, 45), _open_page.bind(menu[i]))
+
+	# Character display
+	_panel(self, Vector2(205, 70), Vector2(460, 590), Color("#39282d"))
+	_label(self, "MATE FIRE BATTLEFIELD", Vector2(225, 78),
+		Vector2(400, 35), 18, GOLD)
 	_create_3d_character()
 
-	# Bottom action buttons
-	_button(self, "EMOTES", Rect2(235, 595, 130, 42), _open_page.bind("EMOTES"))
-	_button(self, "CHANGE OUTFIT", Rect2(375, 595, 170, 42), _open_page.bind("COLLECTION"))
-	_button(self, "PLAY", Rect2(555, 590, 165, 52), _play, true)
+	_button(self, "EMOTES", Vector2(225, 585), Vector2(125, 42),
+		_open_page.bind("EMOTES"))
+	_button(self, "OUTFIT", Vector2(360, 585), Vector2(125, 42),
+		_open_page.bind("COLLECTION"))
 
-	# Right profile panel
-	_panel(self, Rect2(750, 70, 530, 590), Color("#211820"))
-	_label(self, "PLAYER PROFILE", Vector2(770, 78), Vector2(280, 35), 22, GOLD)
+	# Game mode panel
+	_panel(self, Vector2(675, 70), Vector2(310, 590))
+	_label(self, "GAME MODES", Vector2(695, 80),
+		Vector2(270, 35), 22, GOLD)
 
-	# Player avatar
-	_panel(self, Rect2(775, 125, 105, 105), Color("#55304d"))
-	_label(self, "MF", Vector2(795, 147), Vector2(65, 55), 34, WHITE)
+	var modes := [
+		"BR Ranked",
+		"BR Classic",
+		"CS Ranked",
+		"Clash Squad",
+		"Lone Wolf",
+		"Team Deathmatch",
+		"Training Ground",
+		"Custom Room"
+	]
 
-	# Badge at avatar's top-right corner
-	_panel(self, Rect2(855, 116, 42, 42), Color("#a87912"))
-	_label(self, selected_badge, Vector2(860, 117), Vector2(32, 36), 24, GOLD)
+	for i in range(modes.size()):
+		var mode: String = modes[i]
+		_button(self, mode, Vector2(695, 125 + i * 58),
+			Vector2(270, 48), _select_mode.bind(mode),
+			mode == current_mode)
 
-	_label(self, nickname, Vector2(905, 125), Vector2(260, 38), 26, WHITE)
-	_label(self, "UID: " + player_uid, Vector2(905, 164), Vector2(260, 25), 14, MUTED)
-	_label(self, "LEVEL " + str(level), Vector2(905, 190), Vector2(120, 28), 18, GOLD)
+	# Right player panel
+	_panel(self, Vector2(995, 70), Vector2(285, 590))
+	_label(self, "PLAYER PROFILE", Vector2(1010, 80),
+		Vector2(250, 32), 20, GOLD)
 
-	# Badge collection
-	_label(self, "SPECIAL BADGES", Vector2(775, 250), Vector2(250, 30), 18, GOLD)
-	var badge_names := ["V", "PRO", "C", "FF MOD"]
+	_panel(self, Vector2(1015, 125), Vector2(80, 80), Color("#55304d"))
+	_label(self, "MF", Vector2(1030, 140), Vector2(50, 50), 28, WHITE)
+	_panel(self, Vector2(1080, 117), Vector2(35, 35), Color("#a87912"))
+	_label(self, "V", Vector2(1085, 116), Vector2(25, 32), 22, GOLD)
+
+	_label(self, "KIRAN", Vector2(1120, 125), Vector2(145, 28), 21, WHITE)
+	_label(self, "UID: MF-1000001", Vector2(1120, 157),
+		Vector2(150, 25), 12, MUTED)
+
+	_label(self, "LEVEL 12", Vector2(1015, 220),
+		Vector2(120, 28), 19, GOLD)
+	_label(self, "XP: 3250 / 5000", Vector2(1015, 250),
+		Vector2(230, 25), 14, WHITE)
+
+	var xp_bg := ColorRect.new()
+	xp_bg.position = Vector2(1015, 280)
+	xp_bg.size = Vector2(245, 10)
+	xp_bg.color = Color("#55464d")
+	add_child(xp_bg)
+
+	var xp_fill := ColorRect.new()
+	xp_fill.position = Vector2(1015, 280)
+	xp_fill.size = Vector2(159, 10)
+	xp_fill.color = GOLD
+	add_child(xp_fill)
+
+	_label(self, "SPECIAL BADGES", Vector2(1015, 310),
+		Vector2(230, 28), 17, GOLD)
+
+	var badges := ["V", "PRO", "C", "FF MOD"]
 	var badge_colors := [
-		Color("#ffc928"), Color("#ffc928"),
+		GOLD, Color("#ffc928"),
 		Color("#36d9ed"), Color("#ff4545")
 	]
 	for i in range(4):
-		var x := 775 + i * 123
-		_panel(self, Rect2(x, 286, 112, 66), Color("#30232b"))
-		_label(self, badge_names[i], Vector2(x + 5, 291), Vector2(102, 32), 21, badge_colors[i])
-		_label(self, "BADGE", Vector2(x + 5, 322), Vector2(102, 22), 12, MUTED)
+		var x := 1015 + (i % 2) * 120
+		var y := 345 + (i / 2) * 65
+		_panel(self, Vector2(x, y), Vector2(110, 52))
+		_label(self, badges[i], Vector2(x + 5, y + 5),
+			Vector2(100, 40), 18, badge_colors[i])
 
-	# Level progress
-	_label(self, "LEVEL PROGRESS", Vector2(775, 370), Vector2(200, 28), 17, GOLD)
-	_label(self, str(xp) + " / " + str(xp_needed) + " XP",
-		Vector2(1040, 370), Vector2(190, 28), 15, WHITE)
+	_label(self, "CURRENT MODE", Vector2(1015, 490),
+		Vector2(230, 25), 15, GOLD)
+	_label(self, current_mode, Vector2(1015, 518),
+		Vector2(245, 30), 18, WHITE)
 
-	var progress_bg := ColorRect.new()
-	progress_bg.position = Vector2(775, 405)
-	progress_bg.size = Vector2(470, 13)
-	progress_bg.color = Color("#55464d")
-	add_child(progress_bg)
+	_button(self, "RANK DETAILS", Vector2(1015, 565),
+		Vector2(245, 38), _open_page.bind("RANK"))
 
-	var progress_fill := ColorRect.new()
-	progress_fill.position = Vector2(775, 405)
-	progress_fill.size = Vector2(470.0 * float(xp) / float(xp_needed), 13)
-	progress_fill.color = GOLD
-	add_child(progress_fill)
+	# Bottom play bar
+	_panel(self, Vector2(205, 670), Vector2(1075, 45),
+		Color("#211820"))
+	_label(self, "SELECTED: " + current_mode, Vector2(225, 674),
+		Vector2(480, 35), 17, GOLD)
+	_button(self, "PLAY", Vector2(1080, 668),
+		Vector2(180, 48), _play, true)
 
-	# Level rewards
-	_label(self, "LEVEL REWARDS", Vector2(775, 432), Vector2(220, 30), 18, GOLD)
-	for i in range(5):
-		var x := 775 + i * 94
-		_panel(self, Rect2(x, 468, 82, 75), Color("#392a32"))
-		_label(self, ["OUTFIT", "GOLD", "EMOTE", "FRAME", "TICKET"][i],
-			Vector2(x + 3, 485), Vector2(76, 35), 12, WHITE)
-
-	# Emote and stats buttons
-	_button(self, "EMOTE COLLECTION", Rect2(775, 565, 220, 48),
-		_open_page.bind("EMOTES"))
-	_button(self, "PLAYER STATS", Rect2(1010, 565, 235, 48),
-		_open_page.bind("STATS"))
-
-	status_label = _label(self, "Welcome to Mate Fire!", Vector2(220, 665),
-		Vector2(800, 30), 14, MUTED)
+	status_label = _label(self, "Welcome to Mate Fire!",
+		Vector2(215, 635), Vector2(700, 28), 14, MUTED)
 
 
 func _create_3d_character() -> void:
 	var holder := SubViewportContainer.new()
-	holder.position = Vector2(220, 112)
-	holder.size = Vector2(515, 465)
+	holder.position = Vector2(210, 115)
+	holder.size = Vector2(450, 460)
 	holder.stretch = true
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
 
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(515, 465)
+	viewport.size = Vector2i(450, 460)
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	holder.add_child(viewport)
@@ -207,68 +228,165 @@ func _create_3d_character() -> void:
 	light.light_energy = 1.4
 	world.add_child(light)
 
-	var fill_light := OmniLight3D.new()
-	fill_light.position = Vector3(2, 2, 2)
-	fill_light.light_energy = 1.0
-	world.add_child(fill_light)
+	var body := StandardMaterial3D.new()
+	body.albedo_color = Color("#202b45")
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("#c98b65")
+	var pants := StandardMaterial3D.new()
+	pants.albedo_color = Color("#17151b")
+	var hair := StandardMaterial3D.new()
+	hair.albedo_color = Color("#e8e6ef")
 
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color("#202b45")
-	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = Color("#c98b65")
-	var pants_mat := StandardMaterial3D.new()
-	pants_mat.albedo_color = Color("#17151b")
-	var hair_mat := StandardMaterial3D.new()
-	hair_mat.albedo_color = Color("#e8e6ef")
-
-	_add_capsule(world, Vector3(0, 1.45, 0), 0.38, 0.85, body_mat)
-	_add_sphere(world, Vector3(0, 2.25, 0), 0.28, skin_mat)
-	_add_sphere(world, Vector3(0, 2.43, -0.03), 0.29, hair_mat)
-	_add_capsule(world, Vector3(-0.22, 0.55, 0), 0.14, 0.95, pants_mat)
-	_add_capsule(world, Vector3(0.22, 0.55, 0), 0.14, 0.95, pants_mat)
-	_add_capsule(world, Vector3(-0.48, 1.48, 0), 0.12, 0.72, skin_mat)
-	_add_capsule(world, Vector3(0.48, 1.48, 0), 0.12, 0.72, skin_mat)
+	_add_capsule(world, Vector3(0, 1.45, 0), 0.38, 0.85, body)
+	_add_sphere(world, Vector3(0, 2.25, 0), 0.28, skin)
+	_add_sphere(world, Vector3(0, 2.43, -0.03), 0.29, hair)
+	_add_capsule(world, Vector3(-0.22, 0.55, 0), 0.14, 0.95, pants)
+	_add_capsule(world, Vector3(0.22, 0.55, 0), 0.14, 0.95, pants)
+	_add_capsule(world, Vector3(-0.48, 1.48, 0), 0.12, 0.72, skin)
+	_add_capsule(world, Vector3(0.48, 1.48, 0), 0.12, 0.72, skin)
 
 
 func _add_capsule(parent: Node3D, pos: Vector3, radius: float,
 	height: float, material: Material) -> void:
-	var mesh_instance := MeshInstance3D.new()
+	var instance := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = height
-	mesh_instance.mesh = mesh
-	mesh_instance.position = pos
-	mesh_instance.material_override = material
-	parent.add_child(mesh_instance)
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
 
 
 func _add_sphere(parent: Node3D, pos: Vector3, radius: float,
 	material: Material) -> void:
-	var mesh_instance := MeshInstance3D.new()
+	var instance := MeshInstance3D.new()
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	mesh_instance.mesh = mesh
-	mesh_instance.position = pos
-	mesh_instance.material_override = material
-	parent.add_child(mesh_instance)
+	instance.mesh = mesh
+	instance.position = pos
+	instance.material_override = material
+	parent.add_child(instance)
+
+
+func _select_mode(mode: String) -> void:
+	current_mode = mode
+	_build_lobby()
 
 
 func _open_page(page: String) -> void:
-	current_page = page
-	_build_lobby()
-	if is_instance_valid(status_label):
-		status_label.text = page + " screen selected. More features will be added here."
+	if page == "RANK":
+		_show_rank_page()
+	else:
+		_show_simple_page(page)
+
+
+func _show_simple_page(page: String) -> void:
+	_clear_screen()
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	_label(self, "MATE FIRE", Vector2(35, 20), Vector2(300, 55), 32, GOLD)
+	_label(self, page, Vector2(35, 120), Vector2(500, 55), 30, WHITE)
+
+	var message := "This screen is part of the Mate Fire prototype."
+	if page == "CUSTOM ROOM":
+		message = "Create a room or join a friend's room."
+	elif page == "EMOTES":
+		message = "Your unlocked emotes will appear here."
+	elif page == "COLLECTION":
+		message = "Your outfits and collection will appear here."
+	elif page == "VAULT":
+		message = "Your items and rewards will appear here."
+
+	_label(self, message, Vector2(35, 195), Vector2(800, 55), 19, MUTED)
+
+	if page == "CUSTOM ROOM":
+		_button(self, "CREATE ROOM", Vector2(35, 300),
+			Vector2(220, 60), _create_room, true)
+		_button(self, "JOIN ROOM", Vector2(275, 300),
+			Vector2(220, 60), _join_room)
+
+	_button(self, "BACK TO LOBBY", Vector2(35, 620),
+		Vector2(230, 55), _build_lobby)
+
+
+func _show_rank_page() -> void:
+	_clear_screen()
+
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	_label(self, "MATE FIRE - RANK SYSTEM", Vector2(35, 25),
+		Vector2(650, 50), 30, GOLD)
+
+	_button(self, "BR RANK", Vector2(35, 105),
+		Vector2(180, 50), _show_br_rank, true)
+	_button(self, "CS RANK", Vector2(230, 105),
+		Vector2(180, 50), _show_cs_rank)
+
+	var ranks := [
+		"Bronze",
+		"Silver",
+		"Gold",
+		"Platinum",
+		"Diamond",
+		"Heroic",
+		"Elite Heroic",
+		"Master",
+		"Elite Master",
+		"Grand Master"
+	]
+
+	for i in range(ranks.size()):
+		var col := i % 2
+		var row := int(i / 2)
+		var x := 35 + col * 400
+		var y := 190 + row * 75
+		_panel(self, Vector2(x, y), Vector2(360, 60))
+		_label(self, str(i + 1) + ". " + ranks[i],
+			Vector2(x + 15, y + 5), Vector2(330, 50), 20, GOLD)
+
+	_label(self, "BR and CS will have separate rank progress.",
+		Vector2(850, 200), Vector2(380, 80), 17, MUTED)
+
+	_button(self, "BACK TO LOBBY", Vector2(35, 625),
+		Vector2(220, 55), _build_lobby)
+
+
+func _show_br_rank() -> void:
+	current_ranked = "BR"
+	_show_rank_page()
+
+
+func _show_cs_rank() -> void:
+	current_ranked = "CS"
+	_show_rank_page()
+
+
+func _create_room() -> void:
+	_show_room_message("Custom room prototype created locally.")
+
+
+func _join_room() -> void:
+	_show_room_message("Online room joining is not connected yet.")
+
+
+func _show_room_message(message: String) -> void:
+	_show_simple_page("CUSTOM ROOM")
+	_label(self, message, Vector2(35, 410), Vector2(800, 50), 18, GOLD)
 
 
 func _open_settings() -> void:
-	_open_page("SETTINGS")
+	_show_simple_page("SETTINGS")
 
 
 func _play() -> void:
-	if is_instance_valid(status_label):
-		status_label.text = "Practice mode is coming soon!"
+	_show_simple_page(current_mode)
 
 
-func _open_settings_page() -> void:
-	_open_page("SETTINGS")
