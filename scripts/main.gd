@@ -1,452 +1,273 @@
 extends Control
 
-const BG := Color("#171019")
-const GOLD := Color("#ffc928")
-const WHITE := Color("#fff4df")
-const MUTED := Color("#bbaab0")
-
-var status_label: Label
+var content: VBoxContainer
 
 
 func _ready() -> void:
 	_build_lobby()
 
 
-func _clear_screen() -> void:
-	for child in get_children():
-		child.queue_free()
-
-
-func _panel(parent: Control, pos: Vector2, size: Vector2,
-		color: Color = Color("#29202a")) -> void:
-	var panel := Panel.new()
-	panel.position = pos
-	panel.size = size
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = Color("#72502e")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-
-	panel.add_theme_stylebox_override("panel", style)
-	parent.add_child(panel)
-
-
-func _label(parent: Control, value: String, pos: Vector2,
-		size: Vector2, font_size: int = 18,
-		color: Color = WHITE) -> Label:
-	var label := Label.new()
-	label.text = value
-	label.position = pos
-	label.size = size
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(label)
-	return label
-
-
-func _button(parent: Control, value: String, pos: Vector2,
-		size: Vector2, callback: Callable,
-		highlighted: bool = false) -> Button:
-	var button := Button.new()
-	button.text = value
-	button.position = pos
-	button.size = size
-	button.add_theme_font_size_override("font_size", 16)
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = GOLD if highlighted else Color("#382a30")
-	style.border_color = Color("#ff8a18")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-
-	button.add_theme_stylebox_override("normal", style)
-	button.add_theme_color_override(
-		"font_color", Color("#24150c") if highlighted else WHITE
-	)
-	button.pressed.connect(callback)
-	parent.add_child(button)
-	return button
-
-
 func _build_lobby() -> void:
-	_clear_screen()
-
 	var background := ColorRect.new()
-	background.color = BG
+	background.color = Color("#171717")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	var profile: MateFireProfile = MateGame.profile
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	add_child(margin)
 
-	_panel(self, Vector2(0, 0), Vector2(1280, 62),
-		Color("#17131d"))
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation", 25)
+	margin.add_child(layout)
 
-	_label(self, "MATE FIRE", Vector2(18, 5),
-		Vector2(220, 48), 30, GOLD)
+	var sidebar := VBoxContainer.new()
+	sidebar.custom_minimum_size.x = 230
+	sidebar.add_theme_constant_override("separation", 12)
+	layout.add_child(sidebar)
 
-	_label(self, "GOLD  " + str(profile.gold),
-		Vector2(835, 8), Vector2(140, 42), 17, GOLD)
+	var logo := Label.new()
+	logo.text = "MATE FIRE"
+	logo.add_theme_font_size_override("font_size", 30)
+	logo.add_theme_color_override("font_color", Color("#ffb52e"))
+	sidebar.add_child(logo)
 
-	_label(self, "DIAMONDS  " + str(profile.diamonds),
-		Vector2(985, 8), Vector2(175, 42), 17,
-		Color("#5adfff"))
+	_add_menu_button(sidebar, "LOBBY", _show_lobby)
+	_add_menu_button(sidebar, "PROFILE", _show_profile)
+	_add_menu_button(sidebar, "STATISTICS", _show_stats)
+	_add_menu_button(sidebar, "MISSIONS", _show_missions)
+	_add_menu_button(sidebar, "INVENTORY", _show_inventory)
+	_add_menu_button(sidebar, "CRAFTLAND", _show_craftland)
+	_add_menu_button(sidebar, "CUSTOM ROOM", _show_custom_room)
+	_add_menu_button(sidebar, "SETTINGS", _show_settings)
 
-	_button(self, "SETTINGS", Vector2(1165, 10),
-		Vector2(100, 40), _open_settings)
+	var main_panel := PanelContainer.new()
+	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(main_panel)
 
-	_panel(self, Vector2(0, 70), Vector2(195, 590))
-	_label(self, "MENU", Vector2(15, 78),
-		Vector2(165, 35), 20, GOLD)
+	content = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	main_panel.add_child(content)
 
-	var menu := [
-		"PROFILE", "COLLECTION", "VAULT", "BOOYAH PASS",
-		"MISSIONS", "EVENTS", "STORE", "EMOTES", "RANK",
-		"CUSTOM ROOM"
-	]
-
-	for i in range(menu.size()):
-		_button(self, menu[i],
-			Vector2(10, 115 + i * 52),
-			Vector2(175, 43),
-			_open_page.bind(menu[i]))
-
-	_panel(self, Vector2(205, 70), Vector2(460, 590),
-		Color("#39282d"))
-
-	_label(self, "MATE FIRE BATTLEFIELD",
-		Vector2(225, 78), Vector2(400, 35), 18, GOLD)
-
-	_create_3d_character()
-
-	_button(self, "EMOTES", Vector2(225, 585),
-		Vector2(125, 42), _open_page.bind("EMOTES"))
-
-	_button(self, "OUTFIT", Vector2(360, 585),
-		Vector2(125, 42), _open_page.bind("COLLECTION"))
-
-	_panel(self, Vector2(675, 70), Vector2(310, 590))
-	_label(self, "GAME MODES", Vector2(695, 80),
-		Vector2(270, 35), 22, GOLD)
-
-	var modes := MateFireGameModes.get_all_modes()
-
-	for i in range(modes.size()):
-		var mode: String = modes[i]
-		_button(self, mode,
-			Vector2(695, 125 + i * 58),
-			Vector2(270, 48),
-			_select_mode.bind(mode),
-			mode == MateGame.selected_mode)
-
-	_panel(self, Vector2(995, 70), Vector2(285, 590))
-	_label(self, "PLAYER PROFILE", Vector2(1010, 80),
-		Vector2(250, 32), 20, GOLD)
-
-	_panel(self, Vector2(1015, 125),
-		Vector2(80, 80), Color("#55304d"))
-
-	_label(self, "MF", Vector2(1030, 140),
-		Vector2(50, 50), 28, WHITE)
-
-	_panel(self, Vector2(1080, 117),
-		Vector2(35, 35), Color("#a87912"))
-
-	_label(self, "V", Vector2(1085, 116),
-		Vector2(25, 32), 22, GOLD)
-
-	_label(self, profile.nickname, Vector2(1120, 125),
-		Vector2(145, 28), 21, WHITE)
-
-	_label(self, "UID: " + profile.player_uid,
-		Vector2(1120, 157), Vector2(150, 25), 12, MUTED)
-
-	_label(self, "LEVEL " + str(profile.level),
-		Vector2(1015, 220), Vector2(120, 28), 19, GOLD)
-
-	_label(self, "XP: " + str(profile.xp) + " / 1000",
-		Vector2(1015, 250), Vector2(230, 25), 14, WHITE)
-
-	var xp_bg := ColorRect.new()
-	xp_bg.position = Vector2(1015, 280)
-	xp_bg.size = Vector2(245, 10)
-	xp_bg.color = Color("#55464d")
-	add_child(xp_bg)
-
-	var xp_fill := ColorRect.new()
-	xp_fill.position = Vector2(1015, 280)
-	xp_fill.size = Vector2(245.0 * profile.xp / 1000.0, 10)
-	xp_fill.color = GOLD
-	add_child(xp_fill)
-
-	_label(self, "SPECIAL BADGES",
-		Vector2(1015, 310), Vector2(230, 28), 17, GOLD)
-
-	var badges := ["V", "PRO", "C", "FF MOD"]
-	var badge_colors := [
-		GOLD, Color("#ffc928"),
-		Color("#36d9ed"), Color("#ff4545")
-	]
-
-	for i in range(4):
-		var x := 1015 + (i % 2) * 120
-		var y := 345 + int(i / 2) * 65
-		_panel(self, Vector2(x, y), Vector2(110, 52))
-		_label(self, badges[i], Vector2(x + 5, y + 5),
-			Vector2(100, 40), 18, badge_colors[i])
-
-	_label(self, "CURRENT MODE",
-		Vector2(1015, 490), Vector2(230, 25), 15, GOLD)
-
-	_label(self, MateGame.selected_mode,
-		Vector2(1015, 518), Vector2(245, 30), 18, WHITE)
-
-	_label(self, "RANK: " + MateGame.get_current_rank(),
-		Vector2(1015, 545), Vector2(245, 25), 15, GOLD)
-
-	_button(self, "RANK DETAILS",
-		Vector2(1015, 575), Vector2(245, 38),
-		_open_page.bind("RANK"))
-
-	_panel(self, Vector2(205, 670),
-		Vector2(1075, 45), Color("#211820"))
-
-	_label(self, "SELECTED: " + MateGame.selected_mode,
-		Vector2(225, 674), Vector2(480, 35), 17, GOLD)
-
-	_button(self, "PLAY", Vector2(1080, 668),
-		Vector2(180, 48), _play, true)
-
-	status_label = _label(self, "Welcome to Mate Fire!",
-		Vector2(215, 635), Vector2(700, 28), 14, MUTED)
+	_show_lobby()
 
 
-func _create_3d_character() -> void:
-	var holder := SubViewportContainer.new()
-	holder.position = Vector2(210, 115)
-	holder.size = Vector2(450, 460)
-	holder.stretch = true
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(holder)
-
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(450, 460)
-	viewport.transparent_bg = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	holder.add_child(viewport)
-
-	var world := Node3D.new()
-	viewport.add_child(world)
-
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.5, 5.8)
-	camera.look_at(Vector3(0, 1.2, 0))
-	camera.current = true
-	world.add_child(camera)
-
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-35, -25, 0)
-	light.light_energy = 1.4
-	world.add_child(light)
-
-	var body := StandardMaterial3D.new()
-	body.albedo_color = Color("#202b45")
-
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("#c98b65")
-
-	var pants := StandardMaterial3D.new()
-	pants.albedo_color = Color("#17151b")
-
-	var hair := StandardMaterial3D.new()
-	hair.albedo_color = Color("#e8e6ef")
-
-	_add_capsule(world, Vector3(0, 1.45, 0),
-		0.38, 0.85, body)
-	_add_sphere(world, Vector3(0, 2.25, 0), 0.28, skin)
-	_add_sphere(world, Vector3(0, 2.43, -0.03), 0.29, hair)
-
-	_add_capsule(world, Vector3(-0.22, 0.55, 0),
-		0.14, 0.95, pants)
-	_add_capsule(world, Vector3(0.22, 0.55, 0),
-		0.14, 0.95, pants)
-
-	_add_capsule(world, Vector3(-0.48, 1.48, 0),
-		0.12, 0.72, skin)
-	_add_capsule(world, Vector3(0.48, 1.48, 0),
-		0.12, 0.72, skin)
+func _add_menu_button(
+	parent: VBoxContainer,
+	label: String,
+	action: Callable
+) -> void:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size.y = 42
+	button.pressed.connect(action)
+	parent.add_child(button)
 
 
-func _add_capsule(parent: Node3D, pos: Vector3,
-		radius: float, height: float, material: Material) -> void:
-	var instance := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
-	instance.mesh = mesh
-	instance.position = pos
-	instance.material_override = material
-	parent.add_child(instance)
+func _clear_content() -> void:
+	for child in content.get_children():
+		child.queue_free()
 
 
-func _add_sphere(parent: Node3D, pos: Vector3,
-		radius: float, material: Material) -> void:
-	var instance := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	instance.mesh = mesh
-	instance.position = pos
-	instance.material_override = material
-	parent.add_child(instance)
+func _add_heading(value: String) -> void:
+	var heading := Label.new()
+	heading.text = value
+	heading.add_theme_font_size_override("font_size", 27)
+	heading.add_theme_color_override("font_color", Color("#ffb52e"))
+	content.add_child(heading)
+
+
+func _add_button(value: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = value
+	button.custom_minimum_size.y = 42
+	button.pressed.connect(action)
+	content.add_child(button)
+
+
+func _add_text(value: String) -> void:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", 17)
+	content.add_child(label)
+
+
+func _show_lobby() -> void:
+	_clear_content()
+	_add_heading("MATE FIRE - BATTLE LOBBY")
+
+	_add_text("Player: " + MateGame.profile.nickname)
+	_add_text("Level: " + str(MateGame.profile.level))
+	_add_text("Gold: " + str(MateGame.profile.gold))
+	_add_text("Diamonds: " + str(MateGame.profile.diamonds))
+	_add_text("Selected Mode: " + MateGame.selected_mode)
+	_add_text("Map: " + MateGame.selected_map)
+	_add_text("Rank: " + MateGame.get_current_rank())
+
+	_add_button("SELECT GAME MODE", _show_modes)
+	_add_button("SELECT MAP", _show_maps)
+	_add_button("PLAY", _play)
+
+
+func _show_modes() -> void:
+	_clear_content()
+	_add_heading("GAME MODES")
+
+	for mode in MateFireGameModes.get_all_modes():
+		_add_button(
+			mode,
+			func(): _select_mode(mode)
+		)
+
+	_add_button("BACK", _show_lobby)
 
 
 func _select_mode(mode: String) -> void:
 	MateGame.select_mode(mode)
-	_build_lobby()
+	_show_lobby()
 
 
-func _open_page(page: String) -> void:
-	if page == "RANK":
-		_show_rank_page()
-	else:
-		_show_simple_page(page)
+func _show_maps() -> void:
+	_clear_content()
+	_add_heading("SELECT MAP")
 
-
-func _show_simple_page(page: String) -> void:
-	_clear_screen()
-
-	var bg := ColorRect.new()
-	bg.color = BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
-	_label(self, "MATE FIRE", Vector2(35, 20),
-		Vector2(300, 55), 32, GOLD)
-
-	_label(self, page, Vector2(35, 120),
-		Vector2(500, 55), 30, WHITE)
-
-	var message := "This screen is part of the Mate Fire prototype."
-
-	if page == "CUSTOM ROOM":
-		message = "Create a room or join a friend's room."
-	elif page == "EMOTES":
-		message = "Unlocked emotes: " + ", ".join(
-			MateFireEmoteSystem.get_unlocked_emotes(
-				MateGame.profile.level
-			)
+	for map_name in MateFireGameModes.get_all_maps():
+		_add_button(
+			map_name,
+			func(): _select_map(map_name)
 		)
-	elif page == "COLLECTION":
-		message = "Your outfits and collection will appear here."
-	elif page == "VAULT":
-		message = "Your items and rewards will appear here."
-	elif page == "PROFILE":
-		message = "Nickname: " + MateGame.profile.nickname
-		message += "\nUID: " + MateGame.profile.player_uid
-		message += "\nLevel: " + str(MateGame.profile.level)
-	elif page == "SETTINGS":
-		message = "Mate Fire settings."
 
-	_label(self, message, Vector2(35, 195),
-		Vector2(850, 100), 19, MUTED)
-
-	if page == "CUSTOM ROOM":
-		_button(self, "CREATE ROOM",
-			Vector2(35, 300), Vector2(220, 60),
-			_create_room, true)
-
-		_button(self, "JOIN ROOM",
-			Vector2(275, 300), Vector2(220, 60),
-			_join_room)
-
-	_button(self, "BACK TO LOBBY",
-		Vector2(35, 620), Vector2(230, 55),
-		_build_lobby)
+	_add_button("BACK", _show_lobby)
 
 
-func _show_rank_page() -> void:
-	_clear_screen()
-
-	var bg := ColorRect.new()
-	bg.color = BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
-	_label(self, "MATE FIRE - RANK SYSTEM",
-		Vector2(35, 25), Vector2(650, 50), 30, GOLD)
-
-	_button(self, "BR RANK",
-		Vector2(35, 105), Vector2(180, 50),
-		_show_br_rank, MateGame.selected_mode == "BR Ranked")
-
-	_button(self, "CS RANK",
-		Vector2(230, 105), Vector2(180, 50),
-		_show_cs_rank, MateGame.selected_mode == "CS Ranked")
-
-	var points := MateGame.profile.br_rank_points
-	if MateGame.selected_mode == "CS Ranked":
-		points = MateGame.profile.cs_rank_points
-
-	var ranks := MateFireRankSystem.get_rank_list()
-
-	for i in range(ranks.size()):
-		var col := i % 2
-		var row := int(i / 2)
-		var x := 35 + col * 400
-		var y := 190 + row * 75
-
-		_panel(self, Vector2(x, y), Vector2(360, 60))
-
-		_label(self, str(i + 1) + ". " + ranks[i],
-			Vector2(x + 15, y + 5),
-			Vector2(330, 50), 20, GOLD)
-
-	_label(self, "CURRENT RANK\n" +
-		MateFireRankSystem.get_rank(points) +
-		"\nPOINTS: " + str(points),
-		Vector2(850, 200), Vector2(350, 120), 20, WHITE)
-
-	_button(self, "BACK TO LOBBY",
-		Vector2(35, 625), Vector2(220, 55),
-		_build_lobby)
+func _select_map(map_name: String) -> void:
+	MateGame.select_map(map_name)
+	_show_lobby()
 
 
-func _show_br_rank() -> void:
-	MateGame.select_mode("BR Ranked")
-	_show_rank_page()
+func _show_profile() -> void:
+	_clear_content()
+	_add_heading("PLAYER PROFILE")
+	_add_text("Nickname: " + MateGame.profile.nickname)
+	_add_text("UID: " + MateGame.profile.player_uid)
+	_add_text("Level: " + str(MateGame.profile.level))
+	_add_text("XP: " + str(MateGame.profile.xp))
+	_add_text("BR Rank: " + MateFireRankSystem.get_rank(
+		MateGame.profile.br_rank_points
+	))
+	_add_text("CS Rank: " + MateFireRankSystem.get_rank(
+		MateGame.profile.cs_rank_points
+	))
+
+	_add_heading("BADGES")
+
+	for badge in MateGame.profile.get_active_badges():
+		_add_text(badge)
+
+	_add_button("BACK", _show_lobby)
 
 
-func _show_cs_rank() -> void:
-	MateGame.select_mode("CS Ranked")
-	_show_rank_page()
+func _show_stats() -> void:
+	get_tree().change_scene_to_file(
+		"res://scenes/stats_screen.tscn"
+	)
+
+
+func _show_missions() -> void:
+	_clear_content()
+	_add_heading("MISSIONS")
+
+	for mission in MateGame.missions.get_missions():
+		_add_text(str(mission))
+
+	_add_button("BACK", _show_lobby)
+
+
+func _show_inventory() -> void:
+	_clear_content()
+	_add_heading("INVENTORY")
+
+	for item in MateGame.inventory.get_inventory():
+		_add_text(str(item))
+
+	_add_button("BACK", _show_lobby)
+
+
+func _show_craftland() -> void:
+	_clear_content()
+	_add_heading("CRAFTLAND")
+	_add_text("Create and manage your own maps.")
+	_add_text("Local prototype: online publishing is not connected.")
+
+	_add_button("CREATE MAP", _create_craftland_map)
+	_add_button("BACK", _show_lobby)
+
+
+func _create_craftland_map() -> void:
+	MateGame.craftland.create_map(
+		"New Mate Fire Map",
+		"Bermuda"
+	)
+	_show_craftland()
+
+
+func _show_custom_room() -> void:
+	_clear_content()
+	_add_heading("CUSTOM ROOM")
+	_add_text("Create a local demo room.")
+
+	_add_button("CREATE ROOM", _create_room)
+	_add_button("BACK", _show_lobby)
 
 
 func _create_room() -> void:
 	MateGame.create_custom_room("Mate Fire Room")
-	_show_room_message(
-		"Local room created. Online multiplayer is not connected."
-	)
+	var room_info: Dictionary = MateGame.custom_room.get_room_info()
+
+	_clear_content()
+	_add_heading("ROOM CREATED")
+	_add_text("Room Code: " + str(room_info.get("code", "")))
+	_add_text("Map: " + str(room_info.get("map", "")))
+	_add_text("Mode: " + str(room_info.get("team_mode", "")))
+	_add_text("Local demo only - no online players.")
+
+	_add_button("BACK", _show_lobby)
 
 
-func _join_room() -> void:
-	_show_room_message(
-		"Online room joining is not connected yet."
-	)
+func _show_settings() -> void:
+	_clear_content()
+	_add_heading("SETTINGS")
+	_add_text("Music: " + str(MateGame.settings.music_enabled))
+	_add_text("Sound: " + str(MateGame.settings.sound_enabled))
+	_add_text("Graphics: " + str(MateGame.settings.graphics_quality))
+
+	_add_button("TOGGLE MUSIC", _toggle_music)
+	_add_button("TOGGLE SOUND", _toggle_sound)
+	_add_button("BACK", _show_lobby)
 
 
-func _show_room_message(message: String) -> void:
-	_show_simple_page("CUSTOM ROOM")
-	_label(self, message, Vector2(35, 410),
-		Vector2(850, 50), 18, GOLD)
+func _toggle_music() -> void:
+	MateGame.settings.music_enabled = not MateGame.settings.music_enabled
+	MateGame.save_game()
+	_show_settings()
 
 
-func _open_settings() -> void:
-	_show_simple_page("SETTINGS")
+func _toggle_sound() -> void:
+	MateGame.settings.sound_enabled = not MateGame.settings.sound_enabled
+	MateGame.save_game()
+	_show_settings()
 
 
 func _play() -> void:
-	_show_simple_page(MateGame.selected_mode)
+	_clear_content()
+	_add_heading("MATCH PREVIEW")
+	_add_text("Mode: " + MateGame.selected_mode)
+	_add_text("Map: " + MateGame.selected_map)
+	_add_text("This is a lobby prototype. Gameplay and matchmaking are not connected yet.")
+
+	_add_button("BACK TO LOBBY", _show_lobby)
