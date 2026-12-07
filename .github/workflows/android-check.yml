@@ -29,34 +29,43 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+          sdkmanager --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
 
-      - name: Download Godot
+      - name: Download Godot 4.4.1
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q Godot_v4.4.1-stable_linux.x86_64.zip -d godot-bin
           chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
 
-      - name: Install Android Export Templates
+      - name: Install Godot export templates
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
-          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/templates
-          cp /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
-      - name: Import project
+      - name: Import Godot project
         run: |
-          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
+            --headless --editor --path . --quit
 
-      - name: Build APK
+      - name: Export Android APK
         run: |
           mkdir -p build
-          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-debug "Android" build/MateFire.apk
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
+            --headless --path . \
+            --export-debug "Android" build/MateFire.apk
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: MateFire-Android-APK
