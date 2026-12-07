@@ -43,6 +43,7 @@ func _build_lobby() -> void:
 	_add_menu_button(sidebar, "WEAPON VAULT", _show_weapons)
 	_add_menu_button(sidebar, "MISSIONS", _show_missions)
 	_add_menu_button(sidebar, "INVENTORY", _show_inventory)
+	_add_menu_button(sidebar, "STORE", _show_store)
 	_add_menu_button(sidebar, "CRAFTLAND", _show_craftland)
 	_add_menu_button(sidebar, "CUSTOM ROOM", _show_custom_room)
 	_add_menu_button(sidebar, "SETTINGS", _show_settings)
@@ -155,6 +156,8 @@ func _show_profile() -> void:
 	_add_text("UID: " + MateGame.profile.player_uid)
 	_add_text("Level: " + str(MateGame.profile.level))
 	_add_text("XP: " + str(MateGame.profile.xp))
+	_add_text("Gold: " + str(MateGame.profile.gold))
+	_add_text("Diamonds: " + str(MateGame.profile.diamonds))
 	_add_text("BR Rank: " + MateFireRankSystem.get_rank(
 		MateGame.profile.br_rank_points
 	))
@@ -198,6 +201,35 @@ func _show_inventory() -> void:
 	for item in MateGame.inventory.get_inventory():
 		_add_text(str(item))
 
+	_add_button("BACK", _show_lobby)
+
+
+func _show_store() -> void:
+	_clear_content()
+	_add_heading("MATE FIRE STORE")
+
+	for item in MateFireStoreSystem.get_all_items():
+		var item_data: Dictionary = item
+		var item_name := str(item_data.get("name", "Item"))
+		var price := int(item_data.get("price", 0))
+		_add_button(
+			item_name + " - " + str(price) + " Gold",
+			func(): _buy_store_item(item_data)
+		)
+
+	_add_button("BACK", _show_lobby)
+
+
+func _buy_store_item(item: Dictionary) -> void:
+	var result: Dictionary = MateGame.inventory.purchase_item(
+		item,
+		MateGame.profile
+	)
+
+	_clear_content()
+	_add_heading("STORE")
+	_add_text(str(result.get("message", "Purchase unavailable.")))
+	_add_button("CONTINUE SHOPPING", _show_store)
 	_add_button("BACK", _show_lobby)
 
 
