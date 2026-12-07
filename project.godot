@@ -5,6 +5,9 @@ config/name="Mate Fire"
 config/description="Mate Fire Android Battle Royale"
 run/main_scene="res://scenes/main.tscn"
 
+[autoload]
+MateGame="*res://scripts/game_manager.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
