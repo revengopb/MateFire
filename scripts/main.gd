@@ -38,6 +38,7 @@ func _build_lobby() -> void:
 
 	_add_menu_button(sidebar, "LOBBY", _show_lobby)
 	_add_menu_button(sidebar, "PROFILE", _show_profile)
+	_add_menu_button(sidebar, "CHARACTERS", _show_characters)
 	_add_menu_button(sidebar, "STATISTICS", _show_stats)
 	_add_menu_button(sidebar, "WEAPON VAULT", _show_weapons)
 	_add_menu_button(sidebar, "MISSIONS", _show_missions)
@@ -105,7 +106,10 @@ func _show_lobby() -> void:
 	_add_text("Level: " + str(MateGame.profile.level))
 	_add_text("Gold: " + str(MateGame.profile.gold))
 	_add_text("Diamonds: " + str(MateGame.profile.diamonds))
-	_add_text("Selected Mode: " + MateGame.selected_mode)
+	_add_text("Character: " + str(
+		MateGame.characters.get_selected_character().get("name", "Kairo")
+	))
+	_add_text("Mode: " + MateGame.selected_mode)
 	_add_text("Map: " + MateGame.selected_map)
 	_add_text("Rank: " + MateGame.get_current_rank())
 
@@ -159,11 +163,14 @@ func _show_profile() -> void:
 	))
 
 	_add_heading("BADGES")
-
 	for badge in MateGame.profile.get_active_badges():
 		_add_text(badge)
 
 	_add_button("BACK", _show_lobby)
+
+
+func _show_characters() -> void:
+	get_tree().change_scene_to_file("res://scenes/character_screen.tscn")
 
 
 func _show_stats() -> void:
@@ -199,16 +206,12 @@ func _show_craftland() -> void:
 	_add_heading("CRAFTLAND")
 	_add_text("Create and manage your own maps.")
 	_add_text("Local prototype: online publishing is not connected.")
-
 	_add_button("CREATE MAP", _create_craftland_map)
 	_add_button("BACK", _show_lobby)
 
 
 func _create_craftland_map() -> void:
-	MateGame.craftland.create_map(
-		"New Mate Fire Map",
-		"Bermuda"
-	)
+	MateGame.craftland.create_map("New Mate Fire Map", "Bermuda")
 	_show_craftland()
 
 
@@ -239,7 +242,6 @@ func _show_settings() -> void:
 	_add_text("Music: " + str(MateGame.settings.music_enabled))
 	_add_text("Sound: " + str(MateGame.settings.sound_enabled))
 	_add_text("Graphics: " + str(MateGame.settings.graphics_quality))
-
 	_add_button("TOGGLE MUSIC", _toggle_music)
 	_add_button("TOGGLE SOUND", _toggle_sound)
 	_add_button("BACK", _show_lobby)
