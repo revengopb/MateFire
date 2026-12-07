@@ -54,7 +54,7 @@ func _build_lobby() -> void:
 	menu.add_theme_constant_override("v_separation", 14)
 	layout.add_child(menu)
 
-	_add_menu_button(menu, "PLAY", _play)
+	_add_menu_button(menu, "PLAY", _open_modes)
 	_add_menu_button(menu, "CHARACTERS", _open_characters)
 	_add_menu_button(menu, "WEAPON VAULT", _open_weapons)
 	_add_menu_button(menu, "STORE", _open_store)
@@ -83,8 +83,8 @@ func _add_menu_button(parent: GridContainer, label_text: String, action: Callabl
 	parent.add_child(button)
 
 
-func _play() -> void:
-	_show_message("Select a game mode from the PLAY menu.")
+func _open_modes() -> void:
+	get_tree().change_scene_to_file("res://scenes/game_modes_screen.tscn")
 
 
 func _open_characters() -> void:
