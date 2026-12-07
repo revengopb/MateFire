@@ -1,0 +1,22 @@
+; Mate Fire - Android-only Godot starter
+; Open with Godot 4.4.1 or newer (Godot 4.x).
+
+config_version=5
+
+[application]
+config/name="Mate Fire"
+config/description="Mate Fire - an original classic-inspired mobile battle royale prototype."
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=360
+window/size/window_height_override=640
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.035, 0.025, 0.035, 1)
