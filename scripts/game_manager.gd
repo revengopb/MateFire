@@ -1,6 +1,14 @@
 extends Node
 
 var profile: MateFireProfile
+var settings: MateFireSettingsSystem
+var friends: MateFireFriendsSystem
+var inventory: MateFireInventorySystem
+var missions: MateFireMissionSystem
+var events: MateFireEventSystem
+var booyah_pass: MateFireBooyahPassSystem
+var craftland: MateFireCraftlandSystem
+
 var selected_mode := "BR Ranked"
 var selected_map := "Bermuda"
 var custom_room: MateFireCustomRoom
@@ -9,6 +17,17 @@ var custom_room: MateFireCustomRoom
 func _ready() -> void:
 	profile = MateFireProfile.new()
 	MateFireSaveSystem.load_profile(profile)
+
+	settings = MateFireSettingsSystem.new()
+	settings.load_settings()
+
+	friends = MateFireFriendsSystem.new()
+	inventory = MateFireInventorySystem.new()
+	missions = MateFireMissionSystem.new()
+	events = MateFireEventSystem.new()
+	booyah_pass = MateFireBooyahPassSystem.new()
+	craftland = MateFireCraftlandSystem.new()
+
 	custom_room = MateFireCustomRoom.new()
 
 
@@ -29,7 +48,14 @@ func select_map(map: String) -> bool:
 
 
 func add_match_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+
 	profile.add_xp(amount)
+	booyah_pass.add_pass_xp(amount)
+	missions.add_progress("earn_xp", amount)
+	events.add_progress("champion", amount)
+
 	save_game()
 
 
@@ -46,6 +72,20 @@ func add_rank_points(amount: int) -> void:
 	save_game()
 
 
+func record_match() -> void:
+	missions.add_progress("play_1")
+	missions.add_progress("play_5")
+	missions.add_progress("play_10")
+
+	events.add_progress("welcome")
+	events.add_progress("weekend")
+
+	if selected_mode == "BR Ranked" or selected_mode == "CS Ranked":
+		missions.add_progress("play_ranked")
+
+	save_game()
+
+
 func get_current_rank() -> String:
 	if selected_mode == "BR Ranked":
 		return MateFireRankSystem.get_rank(profile.br_rank_points)
@@ -54,10 +94,6 @@ func get_current_rank() -> String:
 		return MateFireRankSystem.get_rank(profile.cs_rank_points)
 
 	return "Unranked"
-
-
-func save_game() -> bool:
-	return MateFireSaveSystem.save_profile(profile)
 
 
 func create_custom_room(
@@ -72,3 +108,9 @@ func create_custom_room(
 		private_room,
 		password
 	)
+
+
+func save_game() -> bool:
+	var profile_saved := MateFireSaveSystem.save_profile(profile)
+	var settings_saved := settings.save_settings()
+	return profile_saved and settings_saved
