@@ -1,4 +1,5 @@
-name: Mate Fire project check
+
+name: Mate Fire Android APK
 
 on:
   push:
@@ -7,17 +8,58 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  validate:
-    name: Validate Godot project
+  build:
+    name: Build Mate Fire APK
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate project files
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
         run: |
-          test -f project.godot
-          test -f scenes/main.tscn
-          test -f scripts/main.gd
-          echo "Mate Fire starter project files are present."
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Install Android Export Templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/templates
+          cp /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+
+      - name: Import project
+        run: |
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Build APK
+        run: |
+          mkdir -p build
+          godot-bin/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-debug "Android" build/MateFire.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MateFire-Android-APK
+          path: build/MateFire.apk
+          if-no-files-found: error
+          
