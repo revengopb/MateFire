@@ -104,7 +104,7 @@ func _open_stats() -> void:
 
 
 func _open_custom_room() -> void:
-	_show_message("Custom Room: local prototype")
+	get_tree().change_scene_to_file("res://scenes/custom_room_screen.tscn")
 
 
 func _open_craftland() -> void:
