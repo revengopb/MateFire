@@ -9,6 +9,7 @@ var events: MateFireEventSystem
 var booyah_pass: MateFireBooyahPassSystem
 var craftland: MateFireCraftlandSystem
 var stats: MateFireStatsSystem
+var characters: MateFireCharacterSystem
 
 var selected_mode := "BR Ranked"
 var selected_map := "Bermuda"
@@ -29,6 +30,7 @@ func _ready() -> void:
 	booyah_pass = MateFireBooyahPassSystem.new()
 	craftland = MateFireCraftlandSystem.new()
 	stats = MateFireStatsSystem.new()
+	characters = MateFireCharacterSystem.new()
 
 	custom_room = MateFireCustomRoom.new()
 
@@ -100,7 +102,6 @@ func record_match(
 	missions.add_progress("play_1")
 	missions.add_progress("play_5")
 	missions.add_progress("play_10")
-
 	events.add_progress("welcome")
 	events.add_progress("weekend")
 
