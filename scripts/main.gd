@@ -39,6 +39,7 @@ func _build_lobby() -> void:
 	_add_menu_button(sidebar, "LOBBY", _show_lobby)
 	_add_menu_button(sidebar, "PROFILE", _show_profile)
 	_add_menu_button(sidebar, "STATISTICS", _show_stats)
+	_add_menu_button(sidebar, "WEAPON VAULT", _show_weapons)
 	_add_menu_button(sidebar, "MISSIONS", _show_missions)
 	_add_menu_button(sidebar, "INVENTORY", _show_inventory)
 	_add_menu_button(sidebar, "CRAFTLAND", _show_craftland)
@@ -100,7 +101,6 @@ func _add_text(value: String) -> void:
 func _show_lobby() -> void:
 	_clear_content()
 	_add_heading("MATE FIRE - BATTLE LOBBY")
-
 	_add_text("Player: " + MateGame.profile.nickname)
 	_add_text("Level: " + str(MateGame.profile.level))
 	_add_text("Gold: " + str(MateGame.profile.gold))
@@ -119,10 +119,7 @@ func _show_modes() -> void:
 	_add_heading("GAME MODES")
 
 	for mode in MateFireGameModes.get_all_modes():
-		_add_button(
-			mode,
-			func(): _select_mode(mode)
-		)
+		_add_button(mode, func(): _select_mode(mode))
 
 	_add_button("BACK", _show_lobby)
 
@@ -137,10 +134,7 @@ func _show_maps() -> void:
 	_add_heading("SELECT MAP")
 
 	for map_name in MateFireGameModes.get_all_maps():
-		_add_button(
-			map_name,
-			func(): _select_map(map_name)
-		)
+		_add_button(map_name, func(): _select_map(map_name))
 
 	_add_button("BACK", _show_lobby)
 
@@ -173,9 +167,11 @@ func _show_profile() -> void:
 
 
 func _show_stats() -> void:
-	get_tree().change_scene_to_file(
-		"res://scenes/stats_screen.tscn"
-	)
+	get_tree().change_scene_to_file("res://scenes/stats_screen.tscn")
+
+
+func _show_weapons() -> void:
+	get_tree().change_scene_to_file("res://scenes/weapon_screen.tscn")
 
 
 func _show_missions() -> void:
@@ -220,7 +216,6 @@ func _show_custom_room() -> void:
 	_clear_content()
 	_add_heading("CUSTOM ROOM")
 	_add_text("Create a local demo room.")
-
 	_add_button("CREATE ROOM", _create_room)
 	_add_button("BACK", _show_lobby)
 
@@ -235,7 +230,6 @@ func _create_room() -> void:
 	_add_text("Map: " + str(room_info.get("map", "")))
 	_add_text("Mode: " + str(room_info.get("team_mode", "")))
 	_add_text("Local demo only - no online players.")
-
 	_add_button("BACK", _show_lobby)
 
 
@@ -268,6 +262,5 @@ func _play() -> void:
 	_add_heading("MATCH PREVIEW")
 	_add_text("Mode: " + MateGame.selected_mode)
 	_add_text("Map: " + MateGame.selected_map)
-	_add_text("This is a lobby prototype. Gameplay and matchmaking are not connected yet.")
-
+	_add_text("Gameplay and matchmaking are not connected yet.")
 	_add_button("BACK TO LOBBY", _show_lobby)
