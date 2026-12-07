@@ -8,6 +8,7 @@ var missions: MateFireMissionSystem
 var events: MateFireEventSystem
 var booyah_pass: MateFireBooyahPassSystem
 var craftland: MateFireCraftlandSystem
+var stats: MateFireStatsSystem
 
 var selected_mode := "BR Ranked"
 var selected_map := "Bermuda"
@@ -27,6 +28,7 @@ func _ready() -> void:
 	events = MateFireEventSystem.new()
 	booyah_pass = MateFireBooyahPassSystem.new()
 	craftland = MateFireCraftlandSystem.new()
+	stats = MateFireStatsSystem.new()
 
 	custom_room = MateFireCustomRoom.new()
 
@@ -72,7 +74,29 @@ func add_rank_points(amount: int) -> void:
 	save_game()
 
 
-func record_match() -> void:
+func record_match(
+	match_kills: int = 0,
+	match_deaths: int = 0,
+	match_headshots: int = 0,
+	match_damage: int = 0,
+	survival_time: int = 0,
+	won: bool = false
+) -> void:
+	var is_cs := (
+		selected_mode == "CS Ranked"
+		or selected_mode == "Clash Squad"
+	)
+
+	stats.record_match(
+		match_kills,
+		match_deaths,
+		match_headshots,
+		match_damage,
+		survival_time,
+		won,
+		is_cs
+	)
+
 	missions.add_progress("play_1")
 	missions.add_progress("play_5")
 	missions.add_progress("play_10")
