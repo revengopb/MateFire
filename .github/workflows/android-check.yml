@@ -78,17 +78,25 @@ jobs:
           godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --editor --path . --quit
 
-      - name: Export Android APK
+      - name: Create debug keystore file
+        run: |
+          cp "$HOME/.android/debug.keystore" ./debug.keystore
+
+      - name: Export Android APK (Verbose)
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
-          cp "$HOME/.android/debug.keystore" ./debug.keystore
           mkdir -p build
           godot-bin/Godot_v4.4.1-stable_linux.x86_64 \
-            --headless --path . \
+            --headless --verbose --path . \
             --export-debug "Android" build/MateFire.apk
+
+      - name: Verify APK
+        run: |
+          test -s build/MateFire.apk
+          ls -lh build/MateFire.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -96,3 +104,4 @@ jobs:
           name: MateFire-Android-APK
           path: build/MateFire.apk
           if-no-files-found: error
+          
