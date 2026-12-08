@@ -46,7 +46,7 @@ func _build_screen() -> void:
 	layout.add_child(password_input)
 
 	map_select = OptionButton.new()
-	for map_name in MateFireGameModes.MAPS:
+	for map_name in MateFireGameModes.get_all_maps():
 		map_select.add_item(str(map_name))
 	layout.add_child(map_select)
 
@@ -85,21 +85,26 @@ func _build_screen() -> void:
 
 
 func _create_room() -> void:
-	var name := room_name_input.text.strip_edges()
-	if name.is_empty():
+	var room_name := room_name_input.text.strip_edges()
+	if room_name.is_empty():
 		status_label.text = "Enter a room name first."
 		return
 
-	var room: Dictionary = MateGame.custom_room.create_room(
-		name,
-		password_input.text,
-		str(map_select.get_item_text(map_select.selected)),
-		team_select.selected
+	var selected_map := str(map_select.get_item_text(map_select.selected))
+	var selected_team := str(team_select.get_item_text(team_select.selected))
+	var is_private := not password_input.text.is_empty()
+
+	MateGame.custom_room.create_room(
+		room_name,
+		selected_map,
+		selected_team,
+		is_private,
+		password_input.text
 	)
 
-	status_label.text = "Room created!\nRoom code: %s\nLocal prototype only." % str(
-		room.get("code", "")
-	)
+	var room: Dictionary = MateGame.custom_room.get_room_info()
+	status_label.text = "Room created!\nRoom code: %s\nLocal prototype only." % str(room.get("code", ""))
+	room_code_input.text = str(room.get("code", ""))
 
 
 func _join_room() -> void:
@@ -108,9 +113,5 @@ func _join_room() -> void:
 		status_label.text = "Enter a room code."
 		return
 
-	var joined: bool = MateGame.custom_room.join_room(
-		code,
-		password_input.text
-	)
-
+	var joined: bool = MateGame.custom_room.join_room(code, password_input.text)
 	status_label.text = "Joined room!" if joined else "Room not found or password incorrect."
