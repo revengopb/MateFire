@@ -74,14 +74,13 @@ func _build_items() -> void:
 	for child in item_list.get_children():
 		child.queue_free()
 
-	for item in MateFireStoreSystem.get_all_items():
-		var item_data: Dictionary = item
-
+	for item_id in MateFireStoreSystem.get_all_items():
+		var item_data: Dictionary = MateFireStoreSystem.get_item(str(item_id))
 		var button := Button.new()
 		button.text = str(item_data.get("name", "Item"))
 		button.custom_minimum_size.y = 48
-		button.pressed.connect(
-			func(): _show_item(item_data)
+		button.pressed.connect(func():
+			_show_item(item_data)
 		)
 		item_list.add_child(button)
 
@@ -98,7 +97,7 @@ func _show_item(item: Dictionary) -> void:
 	heading.add_theme_color_override("font_color", Color("#ffb52e"))
 	details.add_child(heading)
 
-	_add_detail("Category", str(item.get("category", "Item")))
+	_add_detail("Category", str(item.get("type", "Item")))
 	_add_detail("Price", str(item.get("price", 0)) + " Gold")
 
 	var description := Label.new()
@@ -133,17 +132,22 @@ func _purchase_selected() -> void:
 		return
 
 	var item_id := str(selected_item.get("id", ""))
-	var result: Dictionary = MateFireStoreSystem.purchase_item(
-		MateGame.profile,
-		MateGame.inventory,
-		item_id
-	)
+
+	if item_id.is_empty():
+		for key in MateFireStoreSystem.get_all_items():
+			var item_data: Dictionary = MateFireStoreSystem.get_item(str(key))
+			if str(item_data.get("name", "")) == str(selected_item.get("name", "")):
+				item_id = str(key)
+				break
+
+	var purchased: bool = MateFireStoreSystem.purchase_item(item_id, MateGame.profile)
+	MateGame.save_game()
 
 	for child in details.get_children():
 		child.queue_free()
 
 	var message := Label.new()
-	message.text = str(result.get("message", "Purchase unavailable."))
+	message.text = "Purchase successful!" if purchased else "Purchase failed: not enough gold or invalid item."
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(message)
 
