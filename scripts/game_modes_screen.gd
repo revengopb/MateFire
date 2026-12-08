@@ -1,6 +1,6 @@
 extends Control
 
-var selected_mode: Dictionary = {}
+var selected_mode := ""
 
 
 func _ready() -> void:
@@ -42,26 +42,23 @@ func _build_screen() -> void:
 	)
 	header.add_child(back)
 
-	var modes := MateFireGameModes.get_modes()
-
-	for mode in modes:
-		var mode_data: Dictionary = mode
+	for mode_name in MateFireGameModes.get_all_modes():
+		var mode := str(mode_name)
 		var button := Button.new()
-		button.text = str(mode_data.get("name", "Game Mode"))
+		button.text = mode
 		button.custom_minimum_size.y = 55
 		button.pressed.connect(func():
-			_select_mode(mode_data)
+			_select_mode(mode)
 		)
 		layout.add_child(button)
 
 
-func _select_mode(mode: Dictionary) -> void:
+func _select_mode(mode: String) -> void:
 	selected_mode = mode
+	MateGame.select_mode(mode)
 
 	var dialog := AcceptDialog.new()
-	dialog.title = str(mode.get("name", "Game Mode"))
-	dialog.dialog_text = str(
-		mode.get("description", "Selected game mode.")
-	) + "\n\nThis is currently a local prototype."
+	dialog.title = mode
+	dialog.dialog_text = MateFireGameModes.get_mode_description(mode) + "\n\nThis is currently a local prototype."
 	add_child(dialog)
 	dialog.popup_centered()
