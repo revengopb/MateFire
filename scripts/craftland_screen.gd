@@ -1,3 +1,4 @@
+
 extends Control
 
 var map_name_input: LineEdit
@@ -78,13 +79,16 @@ func _create_map() -> void:
 
 	var map_data: Dictionary = MateGame.craftland.create_map(
 		map_name,
+		MateGame.profile.nickname,
 		description_input.text.strip_edges()
 	)
 
-	status_label.text = "Map created: %s" % str(
-		map_data.get("name", map_name)
-	)
+	if map_data.is_empty():
+		status_label.text = "Map could not be created."
+		return
 
+	MateGame.craftland.publish_map(str(map_data.get("id", "")))
+	status_label.text = "Map created: %s" % str(map_data.get("name", map_name))
 	map_name_input.clear()
 	description_input.clear()
 	_refresh_maps()
@@ -94,9 +98,8 @@ func _refresh_maps() -> void:
 	for child in maps_list.get_children():
 		child.queue_free()
 
-	for map_data in MateGame.craftland.get_maps():
+	for map_data in MateGame.craftland.get_published_maps():
 		var data: Dictionary = map_data
-
 		var row := HBoxContainer.new()
 		maps_list.add_child(row)
 
