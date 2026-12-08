@@ -53,9 +53,8 @@ func _refresh_missions() -> void:
 	for child in mission_list.get_children():
 		child.queue_free()
 
-	for mission in MateGame.missions.get_missions():
+	for mission in MateGame.missions.get_all_missions():
 		var data: Dictionary = mission
-
 		var panel := PanelContainer.new()
 		mission_list.add_child(panel)
 
@@ -78,7 +77,7 @@ func _refresh_missions() -> void:
 		info.add_child(progress)
 
 		var claim := Button.new()
-		claim.text = "CLAIM"
+		claim.text = "CLAIMED" if bool(data.get("claimed", false)) else "CLAIM"
 		claim.disabled = not bool(data.get("completed", false)) or bool(data.get("claimed", false))
 		claim.pressed.connect(func():
 			_claim_mission(str(data.get("id", "")))
@@ -87,9 +86,7 @@ func _refresh_missions() -> void:
 
 
 func _claim_mission(mission_id: String) -> void:
-	var result: Dictionary = MateGame.missions.claim_reward(
-		mission_id,
-		MateGame.profile
-	)
-	status_label.text = str(result.get("message", "Mission reward updated."))
+	var claimed: bool = MateGame.missions.claim_reward(mission_id, MateGame.profile)
+	status_label.text = "Reward claimed!" if claimed else "Mission is incomplete or already claimed."
+	MateGame.save_game()
 	_refresh_missions()
