@@ -44,10 +44,7 @@ func _init() -> void:
 
 
 func add_progress(mission_id: String, amount: int = 1) -> void:
-	if not MISSIONS.has(mission_id):
-		return
-
-	if claimed.has(mission_id):
+	if not MISSIONS.has(mission_id) or claimed.has(mission_id):
 		return
 
 	progress[mission_id] = mini(
@@ -60,25 +57,14 @@ func is_completed(mission_id: String) -> bool:
 	if not MISSIONS.has(mission_id):
 		return false
 
-	return int(progress[mission_id]) >= int(
-		MISSIONS[mission_id]["target"]
-	)
+	return int(progress[mission_id]) >= int(MISSIONS[mission_id]["target"])
 
 
-func claim_reward(
-	mission_id: String,
-	profile: MateFireProfile
-) -> bool:
-	if not is_completed(mission_id):
+func claim_reward(mission_id: String, profile: MateFireProfile) -> bool:
+	if not is_completed(mission_id) or claimed.has(mission_id):
 		return false
 
-	if claimed.has(mission_id):
-		return false
-
-	profile.add_gold(
-		int(MISSIONS[mission_id]["reward_gold"])
-	)
-
+	profile.add_gold(int(MISSIONS[mission_id]["reward_gold"]))
 	claimed.append(mission_id)
 	return true
 
@@ -88,6 +74,7 @@ func get_mission_info(mission_id: String) -> Dictionary:
 		return {}
 
 	var result: Dictionary = MISSIONS[mission_id].duplicate(true)
+	result["id"] = mission_id
 	result["progress"] = int(progress[mission_id])
 	result["completed"] = is_completed(mission_id)
 	result["claimed"] = claimed.has(mission_id)
