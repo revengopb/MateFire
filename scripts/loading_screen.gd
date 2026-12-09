@@ -7,6 +7,7 @@ const WHITE := Color("#fff4df")
 var progress := 0.0
 var progress_bar: ProgressBar
 var progress_label: Label
+var is_finishing := false
 
 
 func _ready() -> void:
@@ -71,9 +72,22 @@ func _build_screen() -> void:
 
 
 func _advance_loading() -> void:
+	if is_finishing:
+		return
+
 	progress = minf(progress + randf_range(1.0, 3.0), 100.0)
 	progress_bar.value = progress
 	progress_label.text = "LOADING " + str(int(progress)) + "%"
 
 	if progress >= 100.0:
+		is_finishing = true
+		_finish_loading()
+
+
+func _finish_loading() -> void:
+	var login := MateFireLoginSystem.new()
+
+	if login.load_login():
 		get_tree().change_scene_to_file("res://scenes/main.tscn")
+	else:
+		get_tree().change_scene_to_file("res://scenes/login_screen.tscn")
