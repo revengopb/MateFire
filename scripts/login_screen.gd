@@ -5,9 +5,11 @@ const PANEL := Color("#251d25")
 const GOLD := Color("#ffc928")
 const WHITE := Color("#fff4df")
 const MUTED := Color("#b8aeb8")
+const ERROR := Color("#ff7777")
 
 var nickname_input: LineEdit
 var message_label: Label
+var login_button: Button
 
 
 func _ready() -> void:
@@ -73,16 +75,16 @@ func _build_screen() -> void:
 	nickname_input.add_theme_font_size_override("font_size", 18)
 	content.add_child(nickname_input)
 
-	var guest_button := Button.new()
-	guest_button.text = "PLAY AS GUEST"
-	guest_button.custom_minimum_size.y = 54
-	guest_button.add_theme_font_size_override("font_size", 20)
-	guest_button.add_theme_color_override("font_color", BG)
-	guest_button.add_theme_stylebox_override("normal", _make_button_style(GOLD))
-	guest_button.add_theme_stylebox_override("hover", _make_button_style(Color("#ffe06b")))
-	guest_button.add_theme_stylebox_override("pressed", _make_button_style(Color("#dca900")))
-	guest_button.pressed.connect(_on_guest_pressed)
-	content.add_child(guest_button)
+	login_button = Button.new()
+	login_button.text = "PLAY AS GUEST"
+	login_button.custom_minimum_size.y = 54
+	login_button.add_theme_font_size_override("font_size", 20)
+	login_button.add_theme_color_override("font_color", BG)
+	login_button.add_theme_stylebox_override("normal", _make_button_style(GOLD))
+	login_button.add_theme_stylebox_override("hover", _make_button_style(Color("#ffe06b")))
+	login_button.add_theme_stylebox_override("pressed", _make_button_style(Color("#dca900")))
+	login_button.pressed.connect(_on_guest_pressed)
+	content.add_child(login_button)
 
 	message_label = Label.new()
 	message_label.text = "Guest account saves on this device."
@@ -106,16 +108,32 @@ func _on_guest_pressed() -> void:
 	if nickname.is_empty():
 		nickname = "PLAYER"
 
+	login_button.disabled = true
+	message_label.text = "Creating guest account..."
+	message_label.add_theme_color_override("font_color", MUTED)
+
 	var login := MateFireLoginSystem.new()
+	var success: bool = login.guest_login(nickname)
 
-	if login.guest_login(nickname):
-		if MateGame.profile != null:
-			MateGame.profile.nickname = login.player_name
+	if not success:
+		login_button.disabled = false
+		message_label.text = "Login failed. Please try again."
+		message_label.add_theme_color_override("font_color", ERROR)
+		return
 
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+	if MateGame.profile != null:
+		MateGame.profile.nickname = login.player_name
 	else:
-		message_label.text = "Login could not be saved. Please try again."
-		message_label.add_theme_color_override("font_color", Color("#ff7777"))
+		login_button.disabled = false
+		message_label.text = "Profile system is not ready."
+		message_label.add_theme_color_override("font_color", ERROR)
+		return
+
+	# Save profile if the save method exists.
+	if MateGame.has_method("save_game"):
+		MateGame.save_game()
+
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _make_panel_style() -> StyleBoxFlat:
