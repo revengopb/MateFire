@@ -27,7 +27,6 @@ func _build_lobby() -> void:
 	_add_rect(0, 0, 1280, 720, Color("#111922"))
 	_add_rect(0, 0, 1280, 5, GOLD)
 
-	# Background scenery
 	_add_rect(220, 100, 1060, 520, Color("#18232b"))
 	_add_rect(220, 470, 1060, 150, Color("#26302f"))
 	_add_rect(220, 590, 1060, 130, Color("#111820"))
@@ -70,7 +69,7 @@ func _build_lobby() -> void:
 	_add_nav_button("WEAPON VAULT", 22, 255, "res://scenes/weapon_screen.tscn")
 	_add_nav_button("STORE", 22, 310, "res://scenes/shop_screen.tscn")
 	_add_nav_button("INVENTORY", 22, 365, "res://scenes/inventory_screen.tscn")
-	_add_nav_button("BOOYAH PASS", 22, 420, "res://scenes/booyah_pass_screen.tscn")
+	_add_nav_button("ELITE PASS", 22, 420, "res://scenes/booyah_pass_screen.tscn")
 	_add_nav_button("EVENTS", 22, 475, "res://scenes/missions_screen.tscn")
 	_add_nav_button("GUILDS", 22, 530, "res://scenes/guild_screen.tscn")
 	_add_nav_button("FRIENDS", 22, 585, "res://scenes/friends_screen.tscn")
