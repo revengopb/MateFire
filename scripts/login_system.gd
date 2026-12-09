@@ -14,12 +14,14 @@ func guest_login(nickname: String = "PLAYER") -> bool:
 	if nickname.is_empty():
 		nickname = "PLAYER"
 
+	if nickname.length() > 16:
+		nickname = nickname.substr(0, 16)
+
 	player_name = nickname
 	login_method = "Guest"
 	is_logged_in = true
 
-	_save_login()
-	return true
+	return _save_login()
 
 
 func google_login() -> bool:
@@ -51,12 +53,12 @@ func logout() -> void:
 		)
 
 
-func _save_login() -> void:
+func _save_login() -> bool:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 
 	if file == null:
 		push_error("Mate Fire: Could not save login.")
-		return
+		return false
 
 	var data := {
 		"logged_in": is_logged_in,
@@ -66,6 +68,8 @@ func _save_login() -> void:
 
 	file.store_string(JSON.stringify(data))
 	file.close()
+
+	return true
 
 
 func load_login() -> bool:
@@ -90,4 +94,10 @@ func load_login() -> bool:
 	login_method = str(data.get("method", ""))
 	player_name = str(data.get("player_name", ""))
 
-	return is_logged_in
+	if not is_logged_in or player_name.is_empty():
+		is_logged_in = false
+		login_method = ""
+		player_name = ""
+		return false
+
+	return true
